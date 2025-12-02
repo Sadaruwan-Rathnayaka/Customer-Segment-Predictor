@@ -1,0 +1,271 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Customer Segment Predictor — Inline Result</title>
+  <style>
+    :root{
+      --bg: #f4f7fb;
+      --panel:#ffffff;
+      --muted:#6b7280;
+      --accent1:#4f46e5;
+      --accent2:#06b6d4;
+      --radius:14px;
+      --shadow:0 10px 30px rgba(20,30,60,0.08);
+      --text:#08142a;
+      --maxw:1100px;
+    }
+    .dark{
+      --bg:linear-gradient(180deg,#071021,#041019);
+      --panel:linear-gradient(180deg, rgba(255,255,255,0.03), rgba(255,255,255,0.02));
+      --muted:#97a6b3;
+      --text:#e6eef8;
+      --shadow:0 8px 30px rgba(0,0,0,0.7);
+    }
+    *{box-sizing:border-box}
+    html,body{height:100%;margin:0;font-family:Inter,system-ui,Segoe UI,Roboto,Helvetica,Arial}
+    body{display:flex;align-items:center;justify-content:center;padding:28px;background:var(--bg);color:var(--text);transition:background .25s,color .25s}
+    .wrap{width:100%;max-width:var(--maxw);display:grid;grid-template-columns:420px 1fr;gap:28px}
+    @media (max-width:980px){.wrap{grid-template-columns:1fr;padding:12px}}
+
+    /* Left card: form + inline result */
+    .card{background:var(--panel);border-radius:var(--radius);padding:20px;box-shadow:var(--shadow);border:1px solid rgba(15,20,30,0.03)}
+    .brand{display:flex;gap:12px;align-items:center}
+    .logo{width:48px;height:48px;border-radius:12px;display:grid;place-items:center;background:linear-gradient(135deg,var(--accent1),var(--accent2));color:#fff;font-weight:800}
+    h1{margin:0;font-size:18px}
+    p.lead{margin:6px 0 0;color:var(--muted);font-size:13px}
+
+    .form-group{margin-top:14px}
+    label{display:block;font-size:13px;margin-bottom:8px;font-weight:600}
+    .input{display:flex;align-items:center;background:rgba(0,0,0,0.02);padding:10px;border-radius:10px;border:1px solid rgba(15,20,30,0.03)}
+    input[type="number"]{border:0;background:transparent;outline:none;font-size:15px;width:100%;color:var(--text)}
+    input::placeholder{color:#9aa6b2}
+
+    .actions{margin-top:18px;display:flex;gap:12px;align-items:center}
+    .btn{flex:1;padding:12px;border-radius:10px;border:0;background:linear-gradient(90deg,var(--accent1),var(--accent2));color:#fff;font-weight:700;cursor:pointer;box-shadow:0 10px 30px rgba(6,11,42,0.12)}
+    .btn[disabled]{opacity:.6;cursor:default}
+
+    .meta{margin-top:12px;font-size:12px;color:var(--muted)}
+
+    /* Inline result panel inside left card */
+    .result-inline{
+      margin-top:18px;
+      background:linear-gradient(180deg, rgba(255,255,255,0.9), rgba(255,255,255,0.85));
+      border-radius:12px;padding:14px;border:1px solid rgba(15,20,30,0.03);
+      display:flex;flex-direction:column;gap:10px;
+    }
+    .badge{display:inline-flex;align-items:center;gap:10px;padding:8px 12px;border-radius:10px;color:#fff;font-weight:800}
+    .seg-Standard{background:linear-gradient(90deg,#64748b,#0ea5a4)}
+    .seg-Careful{background:linear-gradient(90deg,#fb7185,#f97316)}
+    .seg-Target{background:linear-gradient(90deg,#06b6d4,#3b82f6)}
+    .seg-Careless{background:linear-gradient(90deg,#ef4444,#f97316)}
+    .seg-Sensible{background:linear-gradient(90deg,#34d399,#10b981)}
+    .res-row{display:flex;justify-content:space-between;align-items:center}
+    .res-left{display:flex;flex-direction:column}
+    .res-title{font-weight:800}
+    .res-sub{color:var(--muted);font-size:13px}
+    .res-details{font-size:13px;color:var(--muted);text-align:right}
+
+    /* Right column: history */
+    .history{background:var(--panel);border-radius:12px;padding:14px;box-shadow:var(--shadow);border:1px solid rgba(15,20,30,0.03);max-height:520px;overflow:auto}
+    .hist-item{display:flex;justify-content:space-between;align-items:center;padding:10px;border-radius:10px;transition:background .12s}
+    .hist-item + .hist-item{margin-top:8px}
+    .hist-title{font-weight:700}
+    .hist-meta{color:var(--muted);font-size:13px}
+
+    .topbar{display:flex;justify-content:flex-end;align-items:center;margin-bottom:12px;gap:10px}
+    .theme-select{padding:8px;border-radius:999px;border:1px solid rgba(15,20,30,0.03);background:transparent;color:var(--text);font-weight:700}
+
+    .loader{width:14px;height:14px;border-radius:50%;border:2px solid rgba(255,255,255,0.25);border-top-color:rgba(255,255,255,0.9);animation:spin .9s linear infinite;display:inline-block;margin-right:8px}
+    @keyframes spin{to{transform:rotate(360deg)}}
+  </style>
+</head>
+<body>
+  <div style="width:100%;max-width:var(--maxw)">
+    <div class="topbar">
+      <select id="theme" class="theme-select" aria-label="Theme select">
+        <option value="auto">Auto</option>
+        <option value="light">Light</option>
+        <option value="dark">Dark</option>
+      </select>
+    </div>
+
+    <div class="wrap">
+      <!-- LEFT: form + inline result -->
+      <div class="card" role="form" aria-labelledby="title">
+        <div class="brand">
+          <div class="logo">CS</div>
+          <div>
+            <h1 id="title">Customer Segment Predictor</h1>
+            <p class="lead">Enter annual income and spending score to predict fast.</p>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="income">Annual Income (k$)</label>
+          <div class="input"><input id="income" type="number" placeholder="e.g., 45" min="0" step="0.1" /></div>
+        </div>
+
+        <div class="form-group">
+          <label for="spending">Spending Score (1-100)</label>
+          <div class="input"><input id="spending" type="number" placeholder="e.g., 77" min="0" max="100" step="1" /></div>
+        </div>
+
+        <div class="actions">
+          <button id="predictBtn" class="btn">Predict segment</button>
+        </div>
+
+        <div class="meta"> <code id="apiUrl"> </code></div>
+
+        <!-- ===== inline result panel (inside same card) ===== -->
+        <div class="result-inline" id="inlineResult" style="display:none">
+          <div class="res-row">
+            <div class="res-left">
+              <div id="segBadge" class="badge seg-Target"><span id="segIcon" style="display:inline-block;margin-right:6px">🔵</span><span id="segText">Target</span></div>
+              <div id="segSub" class="res-sub">Cluster — <span id="segIndex">—</span></div>
+            </div>
+            <div class="res-details" id="segDetails">Income — — | Spending — —</div>
+          </div>
+          <div id="segStatus" class="res-sub">Prediction complete</div>
+        </div>
+      </div>
+
+      <!-- RIGHT: recent history -->
+      <div class="history" id="history">
+        <div style="font-size:15px;font-weight:700;margin-bottom:8px">Recent Predictions</div>
+        <div id="histList"><div style="color:var(--muted)">No predictions yet</div></div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // CONFIG
+    const API = 'http://127.0.0.1:5000/predict';
+    document.getElementById('apiUrl').textContent = API;
+
+    // THEME
+    const body = document.body;
+    const themeSelect = document.getElementById('theme');
+    function applyTheme(mode){
+      body.classList.remove('dark');
+      if(mode === 'dark') body.classList.add('dark');
+      else if(mode === 'auto'){
+        if(window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) body.classList.add('dark');
+      }
+      localStorage.setItem('ui-theme', mode);
+    }
+    const savedTheme = localStorage.getItem('ui-theme') || 'auto';
+    themeSelect.value = savedTheme;
+    applyTheme(savedTheme);
+    themeSelect.addEventListener('change', (e) => applyTheme(e.target.value));
+
+    // ELEMENTS
+    const incomeEl = document.getElementById('income');
+    const spendingEl = document.getElementById('spending');
+    const predictBtn = document.getElementById('predictBtn');
+    const inlineResult = document.getElementById('inlineResult');
+    const segBadge = document.getElementById('segBadge');
+    const segText = document.getElementById('segText');
+    const segIndex = document.getElementById('segIndex');
+    const segDetails = document.getElementById('segDetails');
+    const segStatus = document.getElementById('segStatus');
+    const histList = document.getElementById('histList');
+
+    // segments meta
+    const SEG = {
+      'Standard': {cls:'seg-Standard', icon:'⚪'},
+      'Careful': {cls:'seg-Careful', icon:'🟠'},
+      'Target': {cls:'seg-Target', icon:'🔵'},
+      'Careless': {cls:'seg-Careless', icon:'🔴'},
+      'Sensible': {cls:'seg-Sensible', icon:'🟢'}
+    };
+
+    // history (sessionStorage)
+    function loadHistory(){ try { return JSON.parse(sessionStorage.getItem('pred_hist')) || []; } catch(e){return []} }
+    function saveHistory(h){ sessionStorage.setItem('pred_hist', JSON.stringify(h)); }
+    let history = loadHistory();
+
+    function renderHistory(){
+      histList.innerHTML = '';
+      if(history.length === 0){ histList.innerHTML = '<div style="color:var(--muted)">No predictions yet</div>'; return; }
+      history.forEach(entry => {
+        const div = document.createElement('div'); div.className = 'hist-item';
+        div.innerHTML = `<div>
+                          <div class="hist-title">${entry.segment}</div>
+                          <div class="hist-meta">${entry.ts} — Income ${entry.income}k$, Spending ${entry.spending}</div>
+                         </div>
+                         <div style="font-weight:800;color:var(--muted)">${entry.cluster}</div>`;
+        histList.appendChild(div);
+      });
+    }
+
+    function setLoading(on){
+      if(on){
+        predictBtn.disabled = true;
+        predictBtn.innerHTML = '<span class="loader" aria-hidden="true"></span> Predicting...';
+        segStatus.textContent = 'Predicting…';
+      } else {
+        predictBtn.disabled = false;
+        predictBtn.textContent = 'Predict segment';
+      }
+    }
+
+    function showInlineResult(segment, cluster, income, spending){
+      inlineResult.style.display = 'block';
+      const meta = SEG[segment] || SEG['Target'];
+      segBadge.className = 'badge ' + (meta.cls || 'seg-Target');
+      segText.textContent = segment;
+      document.getElementById('segIcon').textContent = meta.icon || '🔵';
+      segIndex.textContent = cluster;
+      segDetails.textContent = `Income — ${income}k$ | Spending — ${spending}`;
+      segStatus.textContent = 'Prediction complete';
+
+      // add to history
+      const entry = { segment, cluster, income, spending, ts: new Date().toLocaleString() };
+      history.unshift(entry);
+      if(history.length > 12) history = history.slice(0,12);
+      saveHistory(history);
+      renderHistory();
+    }
+
+    async function predict(){
+      const incomeRaw = incomeEl.value.trim();
+      const spendingRaw = spendingEl.value.trim();
+      if(!incomeRaw || !spendingRaw){ alert('Enter both income and spending.'); return; }
+      const income = Number(incomeRaw), spending = Number(spendingRaw);
+      if(!isFinite(income) || !isFinite(spending)){ alert('Numbers only.'); return; }
+      if(spending < 0 || spending > 100){ alert('Spending must be 0-100.'); return; }
+
+      setLoading(true);
+      try {
+        const resp = await fetch(API, {
+          method:'POST',
+          headers:{'Content-Type':'application/json'},
+          body: JSON.stringify({ income, spending })
+        });
+        if(!resp.ok){
+          const err = await resp.json().catch(()=>({error:'server error'}));
+          throw new Error(err.error || 'Server error');
+        }
+        const data = await resp.json();
+        const seg = data.segment ?? 'Unknown';
+        const cluster = data.cluster_index ?? data.cluster ?? 'N/A';
+        showInlineResult(seg, cluster, income, spending);
+      } catch(e){
+        alert('Prediction failed: ' + (e.message || e));
+        segStatus.textContent = 'Error: ' + (e.message || '');
+        inlineResult.style.display = 'block';
+      } finally {
+        setLoading(false);
+      }
+    }
+
+    predictBtn.addEventListener('click', predict);
+    [incomeEl, spendingEl].forEach(el => el.addEventListener('keydown', (e)=>{ if(e.key === 'Enter') predict(); }));
+
+    // init
+    renderHistory();
+  </script>
+</body>
+</html>
